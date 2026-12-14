@@ -175,6 +175,16 @@ nav button svg,
   margin-bottom: 8px;
 }
 .panel,
+.opponents > .hand:only-child {
+  grid-column: 1 / -1;
+}
+.opponents > .hand:only-child .avatar {
+  display: grid;
+}
+.opponents > .hand:only-child .cards {
+  font-size: clamp(13px, 4vw, 18px);
+  gap: 6px;
+}
 .hand {
   background: linear-gradient(120deg, #2e2254fa, #231942fa);
   border: 1px solid #afa0fc44;

@@ -32,7 +32,7 @@ test('94 cards with exact multiplicities and private order', () => {
   assert.equal(new Set(cards).size, 22)
   const v = view(start(3, 'abc'))
   for (const key of ['seed', 'pile', 'discard', 'queue']) assert.ok(!(key in v))
-  for (const n of [2, 9, 3.5]) assert.throws(() => start(n, 'x'))
+  for (const n of [1, 9, 3.5]) assert.throws(() => start(n, 'x'))
 })
 test('deal pauses for actions, resumes in order and skips frozen seats', () => {
   let s = start(3, '0')
@@ -162,8 +162,8 @@ test('tie at goal continues with rotated dealer and recycled discard, highest wi
 })
 test('complete seeded matches preserve every card, including across reshuffles', () => {
   const expected = deck().sort()
-  for (let i = 0; i < 36; i++) {
-    let s = start(3 + (i % 6), String(i))
+  for (let i = 0; i < 42; i++) {
+    let s = start(2 + (i % 7), String(i))
     let turns = 0
     while (s.phase !== 'winner') {
       assert.ok(++turns < 3000)

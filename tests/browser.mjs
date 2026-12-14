@@ -2,6 +2,7 @@ import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 
 const url = 'http://127.0.0.1:3017'
+const duo = process.argv.includes('--duo')
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 const pages = []
 const errors = []
@@ -26,18 +27,29 @@ try {
   await nickname(a, 'Maple')
   await click(a, 'Create room')
   await a.getByText('Game lobby').waitFor()
+  const start = a.getByRole('button', { name: 'Start game' })
+  assert.ok(await start.isDisabled())
   const invite = a.url()
   const b = await openPlayer(1280, 800, invite)
   await nickname(b, 'Berry')
   await click(b, 'Join room')
-  const c = await openPlayer(360, 760)
-  await click(c, 'Join room')
-  await nickname(c, 'Kiwi')
-  await c.getByPlaceholder('6-character code').fill(new URL(invite).searchParams.get('room'))
-  await click(c, 'Join room')
-  await a.getByText('Kiwi').waitFor()
+  await a.getByText('Berry').waitFor()
+  assert.ok(await start.isEnabled())
+  if (!duo) {
+    const c = await openPlayer(360, 760)
+    await click(c, 'Join room')
+    await nickname(c, 'Kiwi')
+    await c.getByPlaceholder('6-character code').fill(new URL(invite).searchParams.get('room'))
+    await click(c, 'Join room')
+    await a.getByText('Kiwi').waitFor()
+  }
   await click(a, 'Start game')
   await a.locator('.board').waitFor()
+  if (duo) {
+    const opponent = await a.locator('.opponents .hand').boundingBox()
+    const own = await a.locator('.hand.self').boundingBox()
+    assert.equal(opponent.width, own.width)
+  }
   await a.reload({ waitUntil: 'networkidle' })
   await a.locator('.board').waitFor()
   for (const control of ['Music', 'Sound effects']) {

@@ -242,7 +242,7 @@ export function register(
         switch (command.type) {
           case 'start':
             if (!host || g || r.players.length < MIN || r.players.some((other) => !other.client))
-              return ack('Only the host can start with 3–8 connected players.')
+              return ack(`Only the host can start with ${MIN}–${MAX} connected players.`)
             commit(r, start(r.players.length, randomBytes(32).toString('hex')))
             break
           case 'next':

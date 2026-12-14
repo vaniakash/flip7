@@ -22,7 +22,7 @@ export interface GameView {
   history: Notice[]
 }
 export const GOAL = 200
-export const MIN = 3,
+export const MIN = 2,
   MAX = 8
 export const actionNames: Record<Action, string> = {
   freeze: 'Freeze',

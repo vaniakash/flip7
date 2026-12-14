@@ -471,9 +471,9 @@ function Guide() {
     <div className="guide stack">
       <h3>Race to 200</h3>
       <p>
-        Gather 3–8 friends. Everyone starts with one draw. Actions take effect as they appear. On
-        your turn, hit for another card or stay to lock in your points. After 30 seconds you
-        automatically stay or pick a valid target.
+        Play with {MIN}–{MAX} players. Everyone starts with one draw. Actions take effect as they
+        appear. On your turn, hit for another card or stay to lock in your points. After 30 seconds
+        you automatically stay or pick a valid target.
       </p>
       <h3>Risk a draw</h3>
       <p>

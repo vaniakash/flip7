@@ -1,6 +1,6 @@
 # Lucky Streak
 
-A live push-your-luck card game for 3–8 guests. Make a room, share the six-character code or invitation link, and race to 200 points. The in-game guide covers the deck, special cards and scoring.
+A live push-your-luck card game for 2–8 players. Make a room, share the six-character code or invitation link, and race to 200 points. The in-game guide covers the deck, special cards and scoring.
 
 ## Local development
 
@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). The server listens on port 4000. To try a match, open three independent tabs, create a room in one and enter its code with different nicknames in the other two. The host starts the game and advances rounds.
+Open [localhost:3000](http://localhost:3000). The server listens on port 4000. To try a match, create a room in one tab and join with a different nickname in a second tab. The host can start immediately or wait for up to six more players.
 
 The server reads process variables first, followed by `server/.env`, the root `.env` and the supplied root `atlas-credentials.env`. The supplied file works without renaming. For a fresh clone, fill in `server/.env` using [the server template](server/.env.example). Leave unused entries out. The frontend can use `client/.env.local` based on [the client template](client/.env.example).
 
@@ -83,7 +83,7 @@ MONGODB_URI=mongodb://127.0.0.1:27017/lucky_test MONGODB_USERNAME='' MONGODB_PAS
 npm start -w client -- --hostname 127.0.0.1 --port 3017
 ```
 
-Then run `npm run playtest` to exercise three Socket.IO clients, host reconnection, scores and a rematch. Run `npm run test:browser` with Google Chrome installed to play through the UI in three isolated browser contexts. Use the default local server URL when building for these checks.
+Then run `npm run playtest` to exercise three Socket.IO clients, host reconnection, scores and a rematch. With Google Chrome installed, run `npm run test:browser -- --duo` for a two-player match or `npm run test:browser` for three players. Use the default local server URL when building for these checks.
 
 ## Runtime behavior
 

@@ -115,3 +115,43 @@ test(
     assert.deepEqual(received, [[], [id + ':1280'], [], [], []])
   },
 )
+
+test(
+  'only the host can start with one guest and both seats get a hand',
+  { timeout: 5000 },
+  async (t) => {
+    const http = createServer()
+    const server = new Server<ClientEvents, ServerEvents>(http)
+    register(server, () => {})
+    http.listen(0, '127.0.0.1')
+    await once(http, 'listening')
+    const url = 'http://127.0.0.1:' + (http.address() as AddressInfo).port
+    const host: Socket<ServerEvents, ClientEvents> = io(url)
+    const guest: Socket<ServerEvents, ClientEvents> = io(url)
+    t.after(() => {
+      host.disconnect()
+      guest.disconnect()
+      server.close()
+    })
+    const entry = await host.emitWithAck(events.enter, { type: 'create', name: 'Maple' })
+    assert.ok('session' in entry)
+    const start = { type: 'start', revision: 0 } as const
+    assert.ok(await host.emitWithAck(events.play, start))
+    const joined = await guest.emitWithAck(events.enter, {
+      type: 'join',
+      code: entry.session.code,
+      name: 'Berry',
+    })
+    assert.ok('session' in joined)
+    assert.ok(await guest.emitWithAck(events.play, start))
+    const inGame = new Promise<RoomView>((resolve) => guest.once(events.state, resolve))
+    assert.equal(await host.emitWithAck(events.play, start), null)
+    const view = await inGame
+    assert.equal(view.game?.hands.length, 2)
+    assert.equal(view.game?.round, 1)
+    assert.deepEqual(
+      view.players.map((p) => p.id),
+      [entry.session.id, joined.session.id],
+    )
+  },
+)
