@@ -1,0 +1,22 @@
+{
+  "name": "server",
+  "private": true,
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server/src/index.js"
+  },
+  "dependencies": {
+    "dotenv": "^17",
+    "express": "^5",
+    "mongoose": "^9",
+    "socket.io": "^4.8",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@types/express": "^5",
+    "socket.io-client": "^4.8"
+  }
+}
