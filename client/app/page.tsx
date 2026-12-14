@@ -30,6 +30,7 @@ import {
 import { actionNames, isNumber, MIN, MAX, GOAL } from '../../shared/game'
 import type { Leader, RoomView } from '../../shared/socket'
 import { Mark, Poster, PlayingCard } from './art'
+import { VoiceChat } from './VoiceChat'
 import { useAudio } from './audio'
 import { useRoom, server } from './useRoom'
 
@@ -508,6 +509,12 @@ function Guide() {
         <ShieldPlus /> <b>Second Chance</b> cancels one duplicate. Pass a spare shield to an active
         player without one or discard it if nobody qualifies. Shields expire each round.
       </p>
+      <h3>Voice chat</h3>
+      <p>
+        Tap Join voice to listen. Tap Mic off and allow microphone access to talk. Only players in
+        this room who join voice hear you. Mic on means your microphone is live. Mute or leave voice
+        at any time.
+      </p>
       <h3>Winning</h3>
       <p>
         After someone reaches 200, the highest total at round end wins. A tie means another round.
@@ -548,7 +555,9 @@ function Overlay({ title, close, leave }: { title: Modal; close: () => void; lea
             <p>
               Original card illustrations and game design inspired by the push-your-luck tradition.
             </p>
-            <h3>Music</h3>
+            <h3>Game audio</h3>
+            <p>“Pocket Bluff” and sound effects from the Card Table Audio pack.</p>
+            <h3>Music reference</h3>
             <p>
               "Sneaky Snitch" Kevin MacLeod (incompetech.com)
               <br />
@@ -636,6 +645,9 @@ export default function Page() {
             <p className="error" role="alert">
               {t.error}
             </p>
+          )}
+          {t.socket && !t.waiting && (
+            <VoiceChat key={t.id} socket={t.socket} players={t.room.players} />
           )}
           {t.room.game ? <Game t={t} r={t.room} /> : <Lobby t={t} room={t.room} />}
           <button className="text-btn" onClick={() => setModal('Leave room?')}>

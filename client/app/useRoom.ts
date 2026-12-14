@@ -20,7 +20,7 @@ export function useRoom(play: (cue: Cue | 'win' | 'turn' | 'tick') => void) {
   const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState('')
   const [seconds, setSeconds] = useState(30)
-  const socket = useRef<Connection | null>(null)
+  const [socket, setSocket] = useState<Connection | null>(null)
   const session = useRef<Session | null>(null)
   const request = useRef<Entry | null>(null)
   const previous = useRef<RoomView | null>(null)
@@ -54,6 +54,7 @@ export function useRoom(play: (cue: Cue | 'win' | 'turn' | 'tick') => void) {
         setError(reply.error)
         return
       }
+      if (input.type !== 'resume') play('deal')
       session.current = reply.session
       setId(reply.session.id)
       sessionStorage.setItem(storageKey, JSON.stringify(reply.session))
@@ -75,7 +76,7 @@ export function useRoom(play: (cue: Cue | 'win' | 'turn' | 'tick') => void) {
       sessionStorage.removeItem(storageKey)
     }
     const client: Connection = io(server, { autoConnect: false, reconnectionDelayMax: 4000 })
-    socket.current = client
+    setSocket(client)
     const wake = setTimeout(() => {
       if (!client.connected) setWaiting(true)
     }, 900)
@@ -152,7 +153,7 @@ export function useRoom(play: (cue: Cue | 'win' | 'turn' | 'tick') => void) {
     setError('')
     localStorage.setItem('lucky-name', nick)
     request.current = joining ? { type: 'join', name: nick, code } : { type: 'create', name: nick }
-    const client = socket.current
+    const client = socket
     if (client?.connected) enter(client, request.current)
     else {
       setPending(true)
@@ -161,7 +162,7 @@ export function useRoom(play: (cue: Cue | 'win' | 'turn' | 'tick') => void) {
     }
   }
   function send(intent: Intent) {
-    const client = socket.current
+    const client = socket
     if (!room || !client?.connected || pending || waiting) return
     setPending(true)
     setError('')
@@ -174,13 +175,14 @@ export function useRoom(play: (cue: Cue | 'win' | 'turn' | 'tick') => void) {
       })
   }
   function leave() {
-    const client = socket.current
+    const client = socket
     if (client?.connected) client.emit(events.leave, () => {})
     reset()
     setError('')
   }
   return {
     room,
+    socket,
     id,
     name,
     setName,

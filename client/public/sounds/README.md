@@ -1,1 +1,1 @@
-Place your licensed MP3 files here. The filenames are deal, stay, bust, seven, freeze, flip-three, second-chance, turn, tick, win and music, each ending in .mp3.
+These MP3s use the Card Table Audio pack. The loop is Pocket Bluff. Effects 01–10 map to deal, stay, bust, seven, freeze, flip-three, second-chance, turn, tick and win. The tick uses the first beat of the timer. Replace files with licensed audio under the same names to change the sound set.

@@ -2,7 +2,14 @@ import { randomBytes, randomInt, randomUUID } from 'node:crypto'
 import type { Server, Socket } from 'socket.io'
 import { z } from 'zod'
 import { MIN, MAX } from '../../shared/game'
-import { events, ClientEvents, ServerEvents, RoomView } from '../../shared/socket'
+import {
+  events,
+  ClientEvents,
+  ServerEvents,
+  RoomView,
+  VoiceMode,
+  frameSamples,
+} from '../../shared/socket'
 import { move, start, nextRound, score, State, view } from './engine'
 import type { Result } from './database'
 
@@ -40,7 +47,14 @@ const playSchema = z.union([
   }),
 ])
 type Client = Socket<ClientEvents, ServerEvents>
-type Player = { name: string; token: string; id: string; client?: Client; away?: NodeJS.Timeout }
+type Player = {
+  name: string
+  token: string
+  id: string
+  client?: Client
+  away?: NodeJS.Timeout
+  voice?: VoiceMode
+}
 type Room = {
   code: string
   players: Player[]
@@ -65,7 +79,12 @@ export function register(
       revision: r.revision,
       deadline: r.deadline,
       now: Date.now(),
-      players: r.players.map((p) => ({ id: p.id, name: p.name, online: !!p.client })),
+      players: r.players.map((p) => ({
+        id: p.id,
+        name: p.name,
+        online: !!p.client,
+        voice: p.voice ?? 'off',
+      })),
       game: g ? { ...view(g), scores: g.hands.map(score) } : null,
     }
     for (const p of r.players) p.client?.emit(events.state, state)
@@ -169,12 +188,43 @@ export function register(
         r.players.push(p)
       }
       clearTimeout(r.expiry)
+      p.voice = 'off'
       p.client = client
       current = { r, p }
       if (!r.players.some((other) => other.client && other.id === r.host)) r.host = p.id
       if (!r.deadline) schedule(r)
       ack({ session: { id: p.id, token: p.token, code: r.code } })
       publish(r)
+    })
+    client.on(events.voice, (mode, ack) => {
+      if (typeof ack !== 'function') return
+      if (!current || current.p.client !== client || !['off', 'listen', 'talk'].includes(mode))
+        return ack(false)
+      if ((mode === 'talk' || (mode === 'listen' && current.p.voice !== 'talk')) && !allowed())
+        return ack(false)
+      if (current.p.voice !== mode) {
+        current.p.voice = mode
+        publish(current.r)
+      }
+      ack(true)
+    })
+    // The sender cannot specify a recipient, room or speaker identity.
+    // Drop excess frames independently of the player's turn budget.
+    let voiceLast = Date.now(),
+      frames = 10
+    client.on(events.frame, (audio) => {
+      if (!current || current.p.client !== client || current.p.voice !== 'talk') return
+      if (!Buffer.isBuffer(audio) || audio.byteLength !== frameSamples * 2) return
+      const now = Date.now()
+      frames = Math.min(10, frames + (now - voiceLast) / 35)
+      voiceLast = now
+      if (frames < 1) return
+      frames--
+      for (const other of current.r.players) {
+        if (other !== current.p && (other.voice === 'listen' || other.voice === 'talk')) {
+          other.client?.volatile.emit(events.frame, current.p.id, audio)
+        }
+      }
     })
     client.on(events.play, (raw, ack) => {
       if (typeof ack !== 'function') return
@@ -218,6 +268,7 @@ export function register(
       const { r, p } = current
       current = undefined
       if (p.client !== client) return
+      p.voice = 'off'
       p.client = undefined
       if (leave) {
         p.token = ''

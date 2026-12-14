@@ -6,7 +6,12 @@ export const events = {
   play: 'room:play',
   leave: 'room:leave',
   replaced: 'room:replaced',
+  voice: 'voice:mode',
+  frame: 'voice:frame',
 } as const
+export type VoiceMode = 'off' | 'listen' | 'talk'
+export const voiceRate = 16000
+export const frameSamples = 640 // 40 ms of mono PCM
 export interface Session {
   code: string
   id: string
@@ -19,7 +24,7 @@ export type Entry =
 export type Command = (Move | { type: 'start' | 'next' | 'rematch' }) & { revision: number }
 export interface RoomView {
   code: string
-  players: { id: string; name: string; online: boolean }[]
+  players: { id: string; name: string; online: boolean; voice: VoiceMode }[]
   host: string
   revision: number
   now: number
@@ -28,10 +33,13 @@ export interface RoomView {
 }
 export type Reply = { error: string } | { session: Session }
 export interface ServerEvents {
+  [events.frame]: (speaker: string, audio: ArrayBuffer | Uint8Array) => void
   [events.state]: (view: RoomView) => void
   [events.replaced]: () => void
 }
 export interface ClientEvents {
+  [events.voice]: (mode: VoiceMode, ack: (success: boolean) => void) => void
+  [events.frame]: (audio: ArrayBuffer | Uint8Array) => void
   [events.enter]: (input: Entry, ack: (reply: Reply) => void) => void
   [events.play]: (input: Command, ack: (error: string | null) => void) => void
   [events.leave]: (ack: () => void) => void

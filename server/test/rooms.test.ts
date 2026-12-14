@@ -63,3 +63,55 @@ test(
     assert.ok(updates.some((v) => v.deadline !== null))
   },
 )
+
+test(
+  'voice only relays valid frames from a current, unmuted seat to opted-in peers in its room',
+  { timeout: 8000 },
+  async (t) => {
+    const http = createServer()
+    const server = new Server<ClientEvents, ServerEvents>(http)
+    register(server, () => {})
+    http.listen(0, '127.0.0.1')
+    await once(http, 'listening')
+    const url = 'http://127.0.0.1:' + (http.address() as AddressInfo).port
+    const clients: Socket<ServerEvents, ClientEvents>[] = Array.from({ length: 5 }, () =>
+      io(url, { forceNew: true, transports: ['websocket'] }),
+    )
+    const [speaker, listener, silent, outsider, replacement] = clients
+    t.after(() => {
+      clients.forEach((c) => c.disconnect())
+      server.close()
+    })
+    const created = await speaker.emitWithAck(events.enter, { type: 'create', name: 'Pia' })
+    assert.ok('session' in created)
+    const { code, id, token } = created.session
+    await listener.emitWithAck(events.enter, { type: 'join', code, name: 'Ed' })
+    await silent.emitWithAck(events.enter, { type: 'join', code, name: 'Kay' })
+    await outsider.emitWithAck(events.enter, { type: 'create', name: 'Jo' })
+    assert.equal(await replacement.emitWithAck(events.voice, 'talk'), false)
+    for (const c of [listener, outsider]) assert.ok(await c.emitWithAck(events.voice, 'listen'))
+    const received: string[][] = clients.map(() => [])
+    clients.forEach((c, i) =>
+      c.on(events.frame, (from, data) => received[i].push(from + ':' + data.byteLength)),
+    )
+    const frame = new Uint8Array(1280)
+    speaker.emit(events.frame, frame)
+    assert.equal(await speaker.emitWithAck(events.voice, 'talk'), true)
+    speaker.emit(events.frame, new Uint8Array(64))
+    const arrival = new Promise<void>((done) => listener.once(events.frame, () => done()))
+    speaker.emit(events.frame, frame)
+    await arrival
+    assert.ok(await speaker.emitWithAck(events.voice, 'listen'))
+    speaker.emit(events.frame, frame)
+    assert.ok(await speaker.emitWithAck(events.voice, 'talk'))
+    await replacement.emitWithAck(events.enter, { type: 'resume', code, token })
+    assert.equal(await speaker.emitWithAck(events.voice, 'talk'), false)
+    speaker.emit(events.frame, frame)
+    replacement.emit(events.frame, frame)
+    assert.ok(await listener.emitWithAck(events.voice, 'off'))
+    assert.ok(await replacement.emitWithAck(events.voice, 'talk'))
+    replacement.emit(events.frame, frame)
+    await new Promise((resolve) => setTimeout(resolve, 120))
+    assert.deepEqual(received, [[], [id + ':1280'], [], [], []])
+  },
+)

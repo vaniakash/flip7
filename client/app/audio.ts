@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Howl } from 'howler'
+import { Howl, Howler } from 'howler'
 import type { Cue } from '../../shared/game'
 
 type Sound = Cue | 'win' | 'music' | 'tick' | 'turn'
@@ -7,30 +7,31 @@ export function useAudio() {
   const [music, setMusic] = useState(true)
   const [effects, setEffects] = useState(true)
   const enabled = useRef({ music: true, effects: true })
-  const bank = useRef(new Map<Sound, Howl | null>())
+  const bank = useRef(new Map<Sound, Howl>())
   const active = useRef(false)
-  const play = useCallback(async (name: Sound) => {
+  const play = useCallback((name: Sound) => {
     const channel = name === 'music' ? 'music' : 'effects'
     if (!active.current || !enabled.current[channel]) return
-    const { Howl } = await import('howler')
-    if (!active.current || !enabled.current[channel]) return
     const sounds = bank.current
-    if (!sounds.has(name)) {
-      sounds.set(
-        name,
-        new Howl({
-          src: ['/sounds/' + name + '.mp3'],
-          volume: name === 'music' ? 0.26 : 0.75,
-          loop: name === 'music',
-          onloaderror: () => {
-            sounds.get(name)?.unload()
-            sounds.set(name, null)
-          },
-        }),
-      )
+    let sound = sounds.get(name)
+    if (!sound) {
+      sound = new Howl({
+        src: ['/sounds/' + name + '.mp3'],
+        volume: name === 'music' ? 0.32 : 0.75,
+        loop: name === 'music',
+        onloaderror: () => {
+          if (sounds.get(name) === sound) sounds.delete(name)
+          sound?.unload()
+        },
+        onplayerror: () => {
+          sound?.once('unlock', () => {
+            if (active.current && enabled.current[channel] && !sound?.playing()) sound?.play()
+          })
+        },
+      })
+      sounds.set(name, sound)
     }
-    const sound = sounds.get(name)
-    if (name !== 'music' || !sound?.playing()) sound?.play()
+    if (name !== 'music' || !sound.playing()) sound.play()
   }, [])
   useEffect(() => {
     enabled.current = {
@@ -40,15 +41,19 @@ export function useAudio() {
     setMusic(enabled.current.music)
     setEffects(enabled.current.effects)
     const sounds = bank.current
-    function unlock() {
+    // Create/resume the audio context inside the gesture, even on a mobile browser.
+    function unlock(event: MouseEvent) {
       active.current = true
-      void play('music')
+      if (!Howler.ctx && enabled.current.effects && !enabled.current.music) Howler.volume(1)
+      if (!(event.target instanceof Element && event.target.closest('[aria-label="Music"]')))
+        play('music')
+      if (Howler.ctx && Howler.ctx.state !== 'running') void Howler.ctx.resume().catch(() => {})
     }
-    window.addEventListener('click', unlock, { once: true })
+    window.addEventListener('click', unlock, true)
     return () => {
-      window.removeEventListener('click', unlock)
+      window.removeEventListener('click', unlock, true)
       active.current = false
-      sounds.forEach((sound) => sound?.unload())
+      sounds.forEach((sound) => sound.unload())
       sounds.clear()
     }
   }, [play])
@@ -58,13 +63,14 @@ export function useAudio() {
     localStorage.setItem(channel, on ? 'on' : 'off')
     if (channel === 'music') {
       setMusic(on)
-      if (on) void play('music')
+      if (on) play('music')
       else bank.current.get('music')?.pause()
     } else {
       setEffects(on)
-      if (!on)
+      if (on) play('stay')
+      else
         bank.current.forEach((sound, name) => {
-          if (name !== 'music') sound?.stop()
+          if (name !== 'music') sound.stop()
         })
     }
   }

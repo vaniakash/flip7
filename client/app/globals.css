@@ -856,3 +856,79 @@ th:first-child {
     font-size: 15px;
   }
 }
+.voice {
+  width: min(100%, 490px);
+  margin: 0 auto 14px;
+  padding: 6px 8px 6px 15px;
+  border-radius: 18px;
+  background: #281e49;
+  border: 1px solid #ffffff26;
+  font-size: 14px;
+  color: #eae4ff;
+  font-weight: 850;
+}
+.room:has(.board) .voice {
+  width: min(100%, 940px);
+}
+.voice-row,
+.voice button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.voice-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.voice-row > svg {
+  color: var(--gold);
+}
+.voice button {
+  background: #7141d8;
+  border-radius: 12px;
+  padding: 0 13px;
+  min-height: 40px;
+  color: white;
+}
+.voice button[aria-pressed='false'] {
+  background: #48396e;
+}
+.voice button[aria-pressed='true'] {
+  background: #157262;
+}
+.voice .hang-up {
+  background: #652948;
+  color: #ffb8ca;
+  padding: 0 11px;
+}
+.voice button svg {
+  width: 18px;
+  height: 18px;
+}
+.voice-members,
+.voice .error {
+  margin: 4px 4px 5px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.voice-members {
+  color: var(--light);
+  font-weight: 700;
+}
+@media (max-width: 365px) {
+  .voice-row,
+  .voice button {
+    gap: 5px;
+  }
+  .voice button {
+    padding: 0 9px;
+  }
+  .voice {
+    padding-left: 10px;
+    font-size: 13px;
+  }
+}

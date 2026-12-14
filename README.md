@@ -95,7 +95,7 @@ Then run `npm run playtest` to exercise three Socket.IO clients, host reconnecti
 
 ## Audio
 
-Place licensed MP3s in [client/public/sounds](client/public/sounds/) before building. Playback starts on the first click. Music and effects have separate preferences stored locally. Missing files stay silent.
+The included [MP3s](client/public/sounds/) are converted from the supplied Card Table Audio WAV masters. The background loop is “Pocket Bluff”. To change sounds, replace individual files under the same names and rebuild. Playback starts on the first click. Music and effects have separate preferences stored locally. Missing files stay silent.
 
 | Files | Use |
 | --- | --- |
@@ -104,8 +104,19 @@ Place licensed MP3s in [client/public/sounds](client/public/sounds/) before buil
 | `turn.mp3`, `tick.mp3`, `win.mp3` | Your turn, last five seconds and victory |
 | `music.mp3` | Background loop |
 
+Music reference only, excluded from the shipped audio files
+
 "Sneaky Snitch" Kevin MacLeod (incompetech.com)  
 Licensed under Creative Commons: By Attribution 4.0  
 [http://creativecommons.org/licenses/by/4.0/](http://creativecommons.org/licenses/by/4.0/)
 
 The existing local audio pack's original instructions are preserved in [AUDIO-README.md](AUDIO-README.md).
+
+
+## Voice chat
+
+After entering a room, choose **Join voice** to listen. Tap **Mic off** and approve the browser prompt to speak. **Mic on** indicates an active microphone. Tap it again to mute and release the microphone. The hang-up button leaves voice without leaving the game. Voice turns off on disconnect, so join again after reconnecting.
+
+Use HTTPS or localhost and a browser with Web Audio and AudioWorklet support. Game effects, music and microphone controls are independent. Voice travels over the same Socket.IO connection as the game. The server relays 40 ms mono audio frames to other voice participants in the same room. The server can process the audio and does not record it. No additional service keys are required.
+
+Run `npm run test:audio` with the local game servers running as above. This test opens two isolated Chrome sessions using synthetic audio input, verifies non-silent music, effects and incoming speech, and checks muting, microphone denial and cleanup. The test leaves its lobby without saving a match.

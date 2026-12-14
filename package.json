@@ -14,7 +14,8 @@
     "typecheck": "npm run typecheck --workspaces",
     "build": "npm run build --workspaces",
     "playtest": "tsx server/test/play.ts",
-    "test:browser": "node tests/browser.mjs"
+    "test:browser": "node tests/browser.mjs",
+    "test:audio": "node tests/audio.mjs"
   },
   "devDependencies": {
     "concurrently": "^9",
