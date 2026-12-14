@@ -20,6 +20,8 @@
     "@fontsource-variable/nunito": "^5"
   },
   "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "~5.9.3",
     "tailwindcss": "^4",
     "@tailwindcss/postcss": "^4",
     "@types/react": "^19",
