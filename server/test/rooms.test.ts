@@ -155,3 +155,49 @@ test(
     )
   },
 )
+
+test(
+  'reactions belong to the current seat and room and never consume a move',
+  { timeout: 5000 },
+  async (t) => {
+    const server = new Server<ClientEvents, ServerEvents>(createServer())
+    register(server, () => {})
+    const http = server.httpServer
+    http.listen(0, '127.0.0.1')
+    await once(http, 'listening')
+    const url = 'http://127.0.0.1:' + (http.address() as AddressInfo).port
+    const clients: Socket<ServerEvents, ClientEvents>[] = Array.from({ length: 4 }, () =>
+      io(url, { forceNew: true }),
+    )
+    t.after(() => {
+      clients.forEach((c) => c.disconnect())
+      server.close()
+    })
+    const [a, b, outsider, replacement] = clients
+    const received: string[][] = clients.map(() => [])
+    clients.forEach((client, i) =>
+      client.on(events.reaction, (sender, reaction) => received[i].push(sender + ':' + reaction)),
+    )
+    const created = await a.emitWithAck(events.enter, { type: 'create', name: 'A' })
+    assert.ok('session' in created)
+    const { code, id, token } = created.session
+    const joined = await b.emitWithAck(events.enter, { type: 'join', code, name: 'B' })
+    assert.ok('session' in joined)
+    await outsider.emitWithAck(events.enter, { type: 'create', name: 'C' })
+    a.emit(events.reaction, 'constructor' as never)
+    a.emit(events.reaction, { reaction: 'Angry', sender: joined.session.id } as never)
+    a.emit(events.reaction, 'Laugh')
+    a.emit(events.reaction, 'Heart')
+    assert.equal(await a.emitWithAck(events.play, { type: 'start', revision: 0 }), null)
+    await replacement.emitWithAck(events.enter, { type: 'resume', code, token })
+    a.emit(events.reaction, 'Mischief')
+    replacement.emit(events.reaction, 'Fire')
+    b.emit(events.reaction, 'Angry')
+    await b.emitWithAck(events.leave)
+    b.emit(events.reaction, 'Celebrate')
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    const laugh = id + ':Laugh',
+      angry = joined.session.id + ':Angry'
+    assert.deepEqual(received, [[laugh], [laugh, angry], [], [angry]])
+  },
+)

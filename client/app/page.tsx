@@ -36,6 +36,7 @@ import { actionNames, isNumber, MIN, MAX, GOAL } from '../../shared/game'
 import type { Leader, RoomView } from '../../shared/socket'
 import { Mark, Poster, PlayingCard } from './art'
 import { VoiceChat } from './VoiceChat'
+import { Reactions } from './Reactions'
 import { Account, Feedback, useCommunity, titles } from './community'
 import { PrismTable, PrismGuide } from './Prism'
 import { useAudio } from './audio'
@@ -746,7 +747,10 @@ export default function Page() {
             </p>
           )}
           {t.socket && !t.waiting && (
-            <VoiceChat key={t.id} socket={t.socket} players={t.room.players} />
+            <div className="room-tools" key={t.id}>
+              <VoiceChat socket={t.socket} players={t.room.players} />
+              <Reactions socket={t.socket} players={t.room.players} self={t.id} />
+            </div>
           )}
           {t.room.prism ? (
             <PrismTable t={t} />

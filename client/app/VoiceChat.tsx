@@ -206,7 +206,13 @@ export function VoiceChat({
       <div className="voice-row">
         <Headphones size={19} />
         <span className="voice-label">
-          {speaker ? speaker.name + ' speaking' : 'Voice chat · ' + members.length}
+          {speaker ? (
+            speaker.name + ' speaking'
+          ) : (
+            <>
+              Voice<span className="voice-word"> chat</span> · {members.length}
+            </>
+          )}
         </span>
         {mode === 'off' ? (
           <button onClick={join} disabled={busy}>

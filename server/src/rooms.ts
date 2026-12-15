@@ -6,6 +6,8 @@ import { z } from 'zod'
 import { MIN, MAX } from '../../shared/game'
 import {
   events,
+  reactions,
+  reactionCooldown,
   ClientEvents,
   ServerEvents,
   RoomView,
@@ -66,6 +68,7 @@ type Player = {
   away?: NodeJS.Timeout
   bot?: boolean
   voice?: VoiceMode
+  nextReaction?: number
 }
 type Room = {
   code: string
@@ -254,6 +257,15 @@ export function register(
       if (!r.deadline) schedule(r)
       ack({ session: { id: p.id, token: p.token, code: r.code } })
       publish(r)
+    })
+    client.on(events.reaction, (reaction) => {
+      if (!current || current.p.client !== client) return
+      if (typeof reaction !== 'string' || !Object.hasOwn(reactions, reaction)) return
+      const { p, r } = current
+      const now = Date.now()
+      if (now < (p.nextReaction ?? 0)) return
+      p.nextReaction = now + reactionCooldown
+      for (const recipient of r.players) recipient.client?.emit(events.reaction, p.id, reaction)
     })
     client.on(events.voice, (mode, ack) => {
       if (typeof ack !== 'function') return

@@ -133,6 +133,12 @@ Licensed under Creative Commons: By Attribution 4.0
 The existing local audio pack's original instructions are preserved in [AUDIO-README.md](AUDIO-README.md).
 
 
+## Emoji reactions
+
+Choose **React** beside voice chat and tap an emoji. Guests and signed-in players can react in the lobby, during either game and on the results screen. Reactions appear with the sender’s nickname for about three seconds. They stay in the room and are never saved. A short cooldown limits repeated taps independently of the turn clock.
+
+Run `node tests/reactions.mjs` with the local test servers to check reactions in two browser sessions. Pass a local preview URL as the first argument to use another port.
+
 ## Voice chat
 
 After entering a room, choose **Join voice** to listen. Tap **Mic off** and approve the browser prompt to speak. **Mic on** indicates an active microphone. Tap it again to mute and release the microphone. The hang-up button leaves voice without leaving the game. Voice turns off on disconnect, so join again after reconnecting.
