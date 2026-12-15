@@ -1,0 +1,182 @@
+.dashboard {
+  width: min(1160px, 94%);
+  margin: 24px auto 60px;
+  gap: 20px;
+  overflow-wrap: anywhere;
+}
+.toolbar,
+.mini,
+.tabs,
+.stat,
+.stat span,
+.meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mini {
+  font-size: 14px;
+  background: #ffffff0e;
+  border: 1px solid #ffffff28;
+  padding: 9px 13px;
+  border-radius: 12px;
+}
+.mini svg,
+.stat svg {
+  width: 17px;
+  height: 17px;
+}
+.toolbar {
+  flex-wrap: wrap;
+}
+.toolbar > :first-child {
+  margin-right: auto;
+}
+.metrics,
+.insights {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.insights {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.metrics > div,
+.insights article {
+  border: 1px solid #ffffff25;
+  background: linear-gradient(140deg, #332358, #221a41);
+  border-radius: 18px;
+  padding: 20px;
+}
+.metrics svg {
+  float: right;
+  color: var(--gold);
+  width: 20px;
+}
+.metrics strong {
+  display: block;
+  font: 38px var(--display);
+  margin: 6px 0;
+}
+.metrics button,
+.meter,
+.stat {
+  font-size: 14px;
+}
+.meter,
+.stat {
+  margin-top: 10px;
+  justify-content: space-between;
+}
+.meter span {
+  height: 8px;
+  background: #131033;
+  border-radius: 12px;
+  flex: 1;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #995cf1, #69ecdb);
+  border-radius: 12px;
+}
+.records {
+  border: 1px solid #ffffff25;
+  background: #211941f5;
+  border-radius: 20px;
+  padding: 22px;
+}
+.records .field {
+  margin: 0;
+  height: 42px;
+  width: min(100%, 300px);
+}
+.tabs {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.tabs button {
+  text-transform: capitalize;
+  padding: 9px 12px;
+  color: var(--light);
+  border-radius: 10px;
+}
+.tabs button[aria-pressed='true'] {
+  background: #7143ce;
+  color: white;
+}
+.record {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1.6fr 1fr;
+  gap: 14px;
+  align-items: center;
+  border-top: 1px solid #ffffff20;
+  padding: 15px 0;
+  font-size: 15px;
+}
+.record small {
+  display: block;
+  font-size: 13px;
+}
+.record .message {
+  white-space: pre-wrap;
+}
+.record .mini {
+  margin: 6px 0 0 auto;
+}
+.when {
+  text-align: right;
+}
+.open-only {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+}
+.open-only input {
+  width: 16px;
+  height: 16px;
+  accent-color: #9665f3;
+}
+@media (max-width: 900px) {
+  .metrics,
+  .record {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .insights {
+    grid-template-columns: 1fr;
+  }
+  .metrics > div,
+  .records,
+  .insights article {
+    padding: 14px;
+  }
+  .metrics,
+  .insights {
+    gap: 8px;
+  }
+  .record .message {
+    grid-column: 1/-1;
+  }
+  .record .message:empty {
+    display: none;
+  }
+  .record .when {
+    grid-column: 1/-1;
+    text-align: left;
+    display: flex;
+    align-items: center;
+  }
+  .dashboard h1 {
+    width: 100%;
+    text-align: left;
+    margin-bottom: 10px;
+  }
+  .tabs button {
+    font-size: 14px;
+    padding: 8px 5px;
+  }
+  .records .field {
+    width: 100%;
+  }
+}

@@ -2,36 +2,46 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Howl, Howler } from 'howler'
 import type { Cue } from '../../shared/game'
 
-type Sound = Cue | 'win' | 'music' | 'tick' | 'turn'
+type Sound =
+  Cue | 'shift' | 'spin' | 'bridge' | 'draw' | 'prism' | 'win' | 'music' | 'tick' | 'turn'
 export function useAudio() {
   const [music, setMusic] = useState(true)
   const [effects, setEffects] = useState(true)
   const enabled = useRef({ music: true, effects: true })
   const bank = useRef(new Map<Sound, Howl>())
   const active = useRef(false)
+  const track = useRef<'music' | 'prism'>('music')
   const play = useCallback((name: Sound) => {
-    const channel = name === 'music' ? 'music' : 'effects'
+    if (name === 'music') name = track.current
+    const bg = name === 'music' || name === 'prism'
+    const channel = bg ? 'music' : 'effects'
     if (!active.current || !enabled.current[channel]) return
     const sounds = bank.current
     let sound = sounds.get(name)
     if (!sound) {
       sound = new Howl({
         src: ['/sounds/' + name + '.mp3'],
-        volume: name === 'music' ? 0.32 : 0.75,
-        loop: name === 'music',
+        volume: bg ? 0.32 : 0.75,
+        loop: bg,
         onloaderror: () => {
           if (sounds.get(name) === sound) sounds.delete(name)
           sound?.unload()
         },
         onplayerror: () => {
           sound?.once('unlock', () => {
-            if (active.current && enabled.current[channel] && !sound?.playing()) sound?.play()
+            if (
+              active.current &&
+              enabled.current[channel] &&
+              (!bg || track.current === name) &&
+              !sound?.playing()
+            )
+              sound?.play()
           })
         },
       })
       sounds.set(name, sound)
     }
-    if (name !== 'music' || !sound.playing()) sound.play()
+    if (!bg || !sound.playing()) sound.play()
   }, [])
   useEffect(() => {
     enabled.current = {
@@ -64,15 +74,25 @@ export function useAudio() {
     if (channel === 'music') {
       setMusic(on)
       if (on) play('music')
-      else bank.current.get('music')?.pause()
+      else bank.current.get(track.current)?.pause()
     } else {
       setEffects(on)
       if (on) play('stay')
       else
         bank.current.forEach((sound, name) => {
-          if (name !== 'music') sound.stop()
+          if (name !== 'music' && name !== 'prism') sound.stop()
         })
     }
   }
-  return { music, effects, toggle, play }
+  const soundtrack = useCallback(
+    (mode: 'prism' | 'lucky') => {
+      const next = mode === 'prism' ? 'prism' : 'music'
+      if (track.current === next) return
+      bank.current.get(track.current)?.stop()
+      track.current = next
+      play('music')
+    },
+    [play],
+  )
+  return { music, effects, toggle, play, soundtrack }
 }

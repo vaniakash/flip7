@@ -3,6 +3,7 @@ import type { Leader } from '../../shared/socket'
 
 export type Result = {
   _id: string
+  mode?: string
   rounds: number
   date: Date
   players: { name: string; points: number; won: boolean }[]
@@ -11,6 +12,7 @@ const Match = mongoose.model(
   'Match',
   new Schema({
     _id: String,
+    mode: String,
     rounds: Number,
     date: Date,
     players: [{ _id: false, name: String, points: Number, won: Boolean }],
@@ -21,6 +23,7 @@ const Entry = mongoose.model(
   'LeaderboardEntry',
   new Schema({
     _id: String,
+    mode: String,
     key: { type: String, index: true },
     name: String,
     points: Number,
@@ -44,7 +47,14 @@ async function flush() {
         result.players.map((p, i) => ({
           updateOne: {
             filter: { _id: id + '-' + i },
-            update: { $set: { ...p, key: p.name.toLowerCase(), date: result.date } },
+            update: {
+              $set: {
+                ...p,
+                mode: result.mode ?? 'lucky',
+                key: p.name.toLowerCase(),
+                date: result.date,
+              },
+            },
             upsert: true,
           },
         })),
@@ -57,9 +67,10 @@ async function flush() {
     flushing = false
   }
 }
-export async function leaderboard(): Promise<Leader[]> {
+export async function leaderboard(mode = 'lucky'): Promise<Leader[]> {
   if (mongoose.connection.readyState !== 1) throw Error('Offline')
   return Entry.aggregate<Leader>([
+    { $match: mode === 'prism' ? { mode } : { mode: { $ne: 'prism' } } },
     { $sort: { date: -1 } },
     {
       $group: {

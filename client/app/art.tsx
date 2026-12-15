@@ -1,3 +1,4 @@
+import { cardArt } from './prismArt'
 import { motion } from 'framer-motion'
 import { Layers3, ShieldPlus, Snowflake } from 'lucide-react'
 import { Card, actionNames } from '../../shared/game'
@@ -175,13 +176,14 @@ function HeroCard({
   )
 }
 
-export function Poster() {
+export function Poster({ prism = false }: { prism?: boolean }) {
   return (
     <svg
       className="poster"
+      key={String(prism)}
       viewBox="0 0 560 530"
       role="img"
-      aria-label="Lucky Streak"
+      aria-label={prism ? 'Prism Rush' : 'Lucky Streak'}
       textAnchor="middle"
     >
       <defs>
@@ -193,6 +195,11 @@ export function Poster() {
           <stop offset=".5" stopColor="#fffef9" />
           <stop offset="1" stopColor="#fff0c5" />
         </linearGradient>
+        <linearGradient id="ice" x2="0" y2="1">
+          <stop stopColor="#a2fff5" />
+          <stop offset=".54" stopColor="#35f4ec" />
+          <stop offset="1" stopColor="#02b5fb" />
+        </linearGradient>
         <linearGradient id="gold" x2="0" y2="1">
           <stop stopColor="#fff67d" />
           <stop offset=".58" stopColor="#ffce27" />
@@ -203,13 +210,61 @@ export function Poster() {
         <path d="M85 125l-27-17m41 0L82 74m31 24-2-19" stroke="#ab71fc" />
         <path d="M476 113l28-18m-42 0 14-33m12 66 19-3" stroke="#b373ff" />
       </g>
-      <HeroCard n={3} shade="#008eae" stroke="#006577" transform="translate(159 206) rotate(-23)" />
-      <HeroCard n={5} shade="#dc165a" stroke="#a10e48" transform="translate(401 206) rotate(23)" />
-      <HeroCard n={7} shade="#ff8409" stroke="#da5900" transform="translate(280 152) rotate(-3)" />
+      {prism ? (
+        <>
+          <g className="hero-deck">
+            <image
+              href={cardArt('Sky', 1)}
+              x="-90"
+              y="-130"
+              width="180"
+              height="260"
+              transform="translate(159 206) rotate(-23)"
+            />
+            <image
+              href={cardArt('Mint', 8)}
+              x="-90"
+              y="-130"
+              width="180"
+              height="260"
+              transform="translate(401 206) rotate(23)"
+            />
+            <image
+              href={cardArt('Coral', 'Prism')}
+              x="-90"
+              y="-130"
+              width="180"
+              height="260"
+              transform="translate(280 152) rotate(-3)"
+            />
+          </g>
+        </>
+      ) : (
+        <>
+          <HeroCard
+            n={3}
+            shade="#008eae"
+            stroke="#006577"
+            transform="translate(159 206) rotate(-23)"
+          />
+          <HeroCard
+            n={5}
+            shade="#dc165a"
+            stroke="#a10e48"
+            transform="translate(401 206) rotate(23)"
+          />
+          <HeroCard
+            n={7}
+            shade="#ff8409"
+            stroke="#da5900"
+            transform="translate(280 152) rotate(-3)"
+          />
+        </>
+      )}
       <g transform="rotate(-6 280 329) skewX(-9)" strokeLinejoin="round">
-        {(['LUCKY', 'STREAK'] as const).map((word, i) => {
+        {(prism ? ['PRISM', 'RUSH'] : ['LUCKY', 'STREAK']).map((word, i) => {
           const y = i ? 445 : 338
-          const size = i ? 139 : 142
+          const size = i ? (prism ? 157 : 139) : 142
           const x = i ? 346 : 330
           return (
             <g key={word} fontSize={size} letterSpacing="-3">
@@ -222,18 +277,18 @@ export function Poster() {
               <text
                 x={x}
                 y={y + 9}
-                stroke={i ? '#bd4204' : '#8151c4'}
+                stroke={i ? (prism ? '#007d9e' : '#bd4204') : '#8151c4'}
                 strokeWidth="4"
-                fill={i ? '#bd4204' : '#8151c4'}
+                fill={i ? (prism ? '#007d9e' : '#bd4204') : '#8151c4'}
               >
                 {word}
               </text>
               <text
                 x={x}
                 y={y}
-                stroke={i ? '#fff088' : 'white'}
+                stroke={i && !prism ? '#fff088' : 'white'}
                 strokeWidth="2"
-                fill={i ? 'url(#gold)' : 'url(#cream)'}
+                fill={i ? (prism ? 'url(#ice)' : 'url(#gold)') : 'url(#cream)'}
               >
                 {word}
               </text>

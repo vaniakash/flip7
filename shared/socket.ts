@@ -1,3 +1,4 @@
+import type { PrismMove, PrismView } from './prism'
 import type { GameView, Move } from './game'
 
 export const events = {
@@ -17,14 +18,19 @@ export interface Session {
   id: string
   token: string
 }
+export type Mode = 'lucky' | 'prism'
 export type Entry =
-  | { type: 'create'; name: string }
+  | { type: 'create'; name: string; mode?: Mode }
   | { type: 'join'; code: string; name: string }
   | { type: 'resume'; code: string; token: string }
-export type Command = (Move | { type: 'start' | 'next' | 'rematch' }) & { revision: number }
+export type Command = (
+  Move | PrismMove | { type: 'practice' } | { type: 'start' | 'next' | 'rematch' }
+) & { revision: number }
 export interface RoomView {
+  mode: Mode
+  prism: PrismView | null
   code: string
-  players: { id: string; name: string; online: boolean; voice: VoiceMode }[]
+  players: { id: string; name: string; online: boolean; bot?: boolean; voice: VoiceMode }[]
   host: string
   revision: number
   now: number

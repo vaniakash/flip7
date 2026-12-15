@@ -3,6 +3,11 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
+  Gem,
+  Dices,
+  Star,
+  Flag,
+  Bot,
   BookOpen,
   Check,
   ChevronRight,
@@ -31,11 +36,21 @@ import { actionNames, isNumber, MIN, MAX, GOAL } from '../../shared/game'
 import type { Leader, RoomView } from '../../shared/socket'
 import { Mark, Poster, PlayingCard } from './art'
 import { VoiceChat } from './VoiceChat'
+import { Account, Feedback, useCommunity, titles } from './community'
+import { PrismTable, PrismGuide } from './Prism'
 import { useAudio } from './audio'
 import { useRoom, server } from './useRoom'
 
 type Table = ReturnType<typeof useRoom>
-type Modal = 'How to play' | 'Leaderboard' | 'Credits' | 'Leave room?'
+type Modal =
+  | 'Account'
+  | 'Rate game'
+  | 'Report issue'
+  | 'Privacy'
+  | 'How to play'
+  | 'Leaderboard'
+  | 'Credits'
+  | 'Leave room?'
 const tints = [
   '#9863f4',
   '#1abfae',
@@ -53,10 +68,10 @@ function Avatar({ name, i }: { name: string; i: number }) {
     </span>
   )
 }
-function Home({ table: t }: { table: Table }) {
+function Home({ table: t, signed }: { table: Table; signed: boolean }) {
   return (
     <main className="home">
-      <Poster />
+      <Poster prism={t.mode === 'prism'} />
       <form
         className="panel create"
         onSubmit={(e) => {
@@ -64,15 +79,34 @@ function Home({ table: t }: { table: Table }) {
           t.submit()
         }}
       >
+        {!t.joining && (
+          <div className="switcher" role="group" aria-label="Choose game">
+            {(['lucky', 'prism'] as const).map((mode) => (
+              <button
+                type="button"
+                key={mode}
+                disabled={t.pending}
+                aria-pressed={t.mode === mode}
+                onClick={() => {
+                  t.setMode(mode)
+                  t.setError('')
+                }}
+              >
+                {mode === 'lucky' ? <Dices /> : <Gem />}
+                {titles[mode]}
+              </button>
+            ))}
+          </div>
+        )}
         <h1 className="headline">{t.joining ? 'Join a room' : 'Play with friends'}</h1>
         <div className="meta">
           <UsersRound />
           {MIN}–{MAX} players <i />
           <Trophy />
-          First to {GOAL}
+          {t.joining ? 'Join by code' : t.mode === 'lucky' ? 'First to ' + GOAL : 'Empty your hand'}
         </div>
         <label>
-          Nickname
+          Nickname{!signed && <small className="float-right">Playing as guest</small>}
           <span className="field">
             <UserRound />
             <input
@@ -156,7 +190,10 @@ function Lobby({ t, room: r }: { t: Table; room: RoomView }) {
   const [copied, setCopied] = useState('')
   const ready = r.players.length >= MIN && r.players.every((p) => p.online)
   async function copy(type: string) {
-    const value = type === 'link' ? location.origin + '/?room=' + r.code : r.code
+    const value =
+      type === 'link'
+        ? location.origin + '/?room=' + r.code + (r.mode === 'prism' ? '&game=prism' : '')
+        : r.code
     try {
       await navigator.clipboard.writeText(value)
       setCopied(type)
@@ -168,6 +205,7 @@ function Lobby({ t, room: r }: { t: Table; room: RoomView }) {
   return (
     <section className="panel lobby stack">
       <h1 className="headline">Game lobby</h1>
+      <p className="hint">{titles[r.mode]}</p>
       <div className="invite">
         <span className="sub">Room code</span>
         <button onClick={() => copy('code')} aria-label="Copy room code">
@@ -201,6 +239,16 @@ function Lobby({ t, room: r }: { t: Table; room: RoomView }) {
             ? 'Waiting for ' + (MIN - r.players.length) + ' more to play…'
             : 'Waiting for players to reconnect…'}
         </p>
+      )}
+      {t.host && r.mode === 'prism' && r.players.length === 1 && (
+        <button
+          className="btn purple"
+          disabled={t.waiting || t.pending}
+          onClick={() => t.send({ type: 'practice' })}
+        >
+          <Bot />
+          Practice with Nova
+        </button>
       )}
       {t.host ? (
         <button
@@ -419,12 +467,12 @@ function Game({ t, r }: { t: Table; r: RoomView }) {
     </section>
   )
 }
-function Leaders() {
+function Leaders({ prism }: { prism: boolean }) {
   const [rows, setRows] = useState<Leader[]>()
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     const controller = new AbortController()
-    fetch(server + '/leaderboard', { signal: controller.signal })
+    fetch(server + '/leaderboard' + (prism ? '?game=prism' : ''), { signal: controller.signal })
       .then((r) => {
         if (!r.ok) throw Error()
         return r.json()
@@ -434,13 +482,13 @@ function Leaders() {
         if (!controller.signal.aborted) setFailed(true)
       })
     return () => controller.abort()
-  }, [])
+  }, [prism])
   if (failed) return <p>Scores are temporarily unavailable. Try again shortly.</p>
   if (!rows) return <p>Loading scores…</p>
   if (!rows.length) return <p>Finish a match to earn the first spot!</p>
   return (
     <>
-      <p className="hint">All-time results by nickname</p>
+      <p className="hint">{prism ? 'Prism Rush' : 'Lucky Streak'} · All-time results by nickname</p>
       <table>
         <thead>
           <tr>
@@ -522,7 +570,19 @@ function Guide() {
     </div>
   )
 }
-function Overlay({ title, close, leave }: { title: Modal; close: () => void; leave: () => void }) {
+function Overlay({
+  title,
+  close,
+  leave,
+  t,
+  account,
+}: {
+  title: Modal
+  close: () => void
+  leave: () => void
+  t: Table
+  account: ReturnType<typeof useCommunity>
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const el = dialog.current!
@@ -545,16 +605,44 @@ function Overlay({ title, close, leave }: { title: Modal; close: () => void; lea
             <X />
           </button>
         </div>
-        {title === 'How to play' ? (
-          <Guide />
+        {title === 'Account' ? (
+          <Account account={account} close={close} />
+        ) : title === 'Rate game' || title === 'Report issue' ? (
+          <Feedback
+            report={title === 'Report issue'}
+            mode={t.mode}
+            name={t.room?.players[t.seat]?.name ?? account.lastName}
+            close={close}
+          />
+        ) : title === 'Privacy' ? (
+          <>
+            <p>
+              We count game page visits with a random browser ID kept on this device. The admin can
+              see the time, game, device type, browser, operating system and any account name or
+              room nickname. Visits expire after 90 days.
+            </p>
+            <p>
+              Sign-in is optional. We store account emails and display names, and use a cookie to
+              keep you signed in. Feedback and reports include your device details and any player
+              name. Completed multiplayer results are public by nickname.
+            </p>
+          </>
+        ) : title === 'How to play' ? (
+          t.mode === 'prism' ? (
+            <PrismGuide />
+          ) : (
+            <Guide />
+          )
         ) : title === 'Leaderboard' ? (
-          <Leaders />
+          <Leaders prism={t.mode === 'prism'} />
         ) : title === 'Credits' ? (
           <>
             <h3>Lucky Streak</h3>
             <p>
               Original card illustrations and game design inspired by the push-your-luck tradition.
             </p>
+            <h3>Prism Rush</h3>
+            <p>Original two-pile card game with a synthesized score and action sounds.</p>
             <h3>Game audio</h3>
             <p>“Pocket Bluff” and sound effects from the Card Table Audio pack.</p>
             <h3>Music reference</h3>
@@ -597,6 +685,8 @@ function Overlay({ title, close, leave }: { title: Modal; close: () => void; lea
 export default function Page() {
   const audio = useAudio()
   const t = useRoom(audio.play)
+  const account = useCommunity(t.mode, t.room?.players[t.seat]?.name, t.setName)
+  useEffect(() => audio.soundtrack(t.mode), [audio.soundtrack, t.mode])
   const [modal, setModal] = useState<Modal | null>(null)
   return (
     <div className="shell">
@@ -631,6 +721,15 @@ export default function Page() {
               {audio.effects ? <Volume2 /> : <VolumeX />}
             </button>
           </div>
+          <button
+            aria-label={account.user ? 'Account' : 'Sign in'}
+            title={account.user?.name ?? 'Sign in'}
+            className="account-btn"
+            onClick={() => setModal('Account')}
+          >
+            <UserRound />
+            <span>{account.user?.name ?? 'Sign in'}</span>
+          </button>
         </nav>
       </header>
       {t.waiting && (
@@ -649,18 +748,42 @@ export default function Page() {
           {t.socket && !t.waiting && (
             <VoiceChat key={t.id} socket={t.socket} players={t.room.players} />
           )}
-          {t.room.game ? <Game t={t} r={t.room} /> : <Lobby t={t} room={t.room} />}
+          {t.room.prism ? (
+            <PrismTable t={t} />
+          ) : t.room.game ? (
+            <Game t={t} r={t.room} />
+          ) : (
+            <Lobby t={t} room={t.room} />
+          )}
           <button className="text-btn" onClick={() => setModal('Leave room?')}>
             <LogOut /> Leave room
           </button>
         </main>
       ) : (
-        <Home table={t} />
+        <Home table={t} signed={!!account.user} />
       )}
       <footer>
+        <button onClick={() => setModal('Rate game')}>
+          <Star />
+          Rate game
+        </button>
+        <button onClick={() => setModal('Report issue')}>
+          <Flag />
+          Report issue
+        </button>
         <button onClick={() => setModal('Credits')}>Credits</button>
+        <button onClick={() => setModal('Privacy')}>Privacy</button>
+        {!t.room && <a href="/admin">Admin</a>}
       </footer>
-      {modal && <Overlay title={modal} close={() => setModal(null)} leave={t.leave} />}
+      {modal && (
+        <Overlay
+          title={modal}
+          t={t}
+          account={account}
+          close={() => setModal(null)}
+          leave={t.leave}
+        />
+      )}
     </div>
   )
 }

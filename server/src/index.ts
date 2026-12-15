@@ -1,3 +1,4 @@
+import { community } from './community'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import dotenv from 'dotenv'
@@ -24,7 +25,7 @@ app.get('/leaderboard', async (req, res) => {
   if (origin && origins.includes(origin)) res.set('Access-Control-Allow-Origin', origin)
   res.vary('Origin')
   try {
-    res.json(await leaderboard())
+    res.json(await leaderboard(req.query.game === 'prism' ? 'prism' : 'lucky'))
   } catch {
     res.status(503).json({ error: 'Leaderboard temporarily unavailable.' })
   }
@@ -36,6 +37,9 @@ const io = new Server<ClientEvents, ServerEvents>(http, {
   allowRequest: (req, done) =>
     done(null, !req.headers.origin || origins.includes(req.headers.origin)),
 })
-register(io, save)
+const live = register(io, save)
+app.use('/community', community(origins, live))
 connectDB()
-http.listen(Number(process.env.PORT || 4000), '0.0.0.0', () => console.log('Game server ready'))
+http.listen(Number(process.env.PORT || 4000), process.env.BIND_HOST || '0.0.0.0', () =>
+  console.log('Game server ready'),
+)

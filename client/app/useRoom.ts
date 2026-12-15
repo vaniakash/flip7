@@ -2,15 +2,18 @@ import { useEffect, useRef, useState } from 'react'
 import { io, Socket } from 'socket.io-client'
 import { ClientEvents, ServerEvents, Session, events, RoomView, Entry } from '../../shared/socket'
 import { Move, Cue } from '../../shared/game'
+import type { Mode } from '../../shared/socket'
+import type { PrismMove, PrismView } from '../../shared/prism'
 
 export const server = (process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:4000').replace(
   /\/$/,
   '',
 )
 type Connection = Socket<ServerEvents, ClientEvents>
-type Intent = Move | { type: 'start' | 'rematch' | 'next' }
+type Intent = Move | PrismMove | { type: 'practice' } | { type: 'start' | 'rematch' | 'next' }
 const storageKey = 'lucky-session'
-export function useRoom(play: (cue: Cue | 'win' | 'turn' | 'tick') => void) {
+export function useRoom(play: (cue: Cue | PrismView['cue'] | 'win' | 'turn' | 'tick') => void) {
+  const [mode, setMode] = useState<Mode>('lucky')
   const [room, setRoom] = useState<RoomView | null>(null)
   const [id, setId] = useState('')
   const [name, setName] = useState('')
@@ -65,6 +68,7 @@ export function useRoom(play: (cue: Cue | 'win' | 'turn' | 'tick') => void) {
   useEffect(() => {
     setName(localStorage.getItem('lucky-name') || '')
     const invite = new URLSearchParams(location.search).get('room')?.toUpperCase()
+    if (new URLSearchParams(location.search).get('game') === 'prism') setMode('prism')
     if (invite) {
       setJoining(true)
       setCode(invite.slice(0, 6))
@@ -112,6 +116,11 @@ export function useRoom(play: (cue: Cue | 'win' | 'turn' | 'tick') => void) {
         if (game.phase === 'winner') play('win')
         if (game.actor === me) play('turn')
       }
+      setMode(state.mode)
+      if (state.prism && old && old.revision !== state.revision) {
+        play(state.prism.winner !== null ? 'win' : state.prism.cue)
+        if (state.prism.winner === null && state.prism.actor === me) play('turn')
+      }
       previous.current = state
       offset.current = state.now - Date.now()
       setSeconds(state.deadline ? Math.ceil((state.deadline - state.now) / 1000) : 0)
@@ -125,7 +134,7 @@ export function useRoom(play: (cue: Cue | 'win' | 'turn' | 'tick') => void) {
     }
   }, [play])
   const seat = room?.players.findIndex((p) => p.id === id) ?? -1
-  const myTurn = seat !== -1 && room?.game?.actor === seat
+  const myTurn = seat !== -1 && (room?.game ?? room?.prism)?.actor === seat
   const deadline = room?.deadline
   useEffect(() => {
     if (!deadline) return
@@ -152,7 +161,9 @@ export function useRoom(play: (cue: Cue | 'win' | 'turn' | 'tick') => void) {
     }
     setError('')
     localStorage.setItem('lucky-name', nick)
-    request.current = joining ? { type: 'join', name: nick, code } : { type: 'create', name: nick }
+    request.current = joining
+      ? { type: 'join', name: nick, code }
+      : { type: 'create', name: nick, mode }
     const client = socket
     if (client?.connected) enter(client, request.current)
     else {
@@ -181,6 +192,8 @@ export function useRoom(play: (cue: Cue | 'win' | 'turn' | 'tick') => void) {
     setError('')
   }
   return {
+    mode,
+    setMode,
     room,
     socket,
     id,
